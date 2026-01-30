@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Votely | Secure Online Voting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+
+        /* Ensure smooth mobile scrolling and no horizontal overflow */
+        html, body {
+            overflow-x: hidden;
+            width: 100%;
+            position: relative;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+            padding: 0;
+        }
+
+        main {
+            flex: 1;
+            width: 100%;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.07);
+        }
+
+        .poll-option {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .poll-option:active {
+            transform: scale(0.98);
+        }
+
+        .poll-option.selected {
+            border-color: var(--primary);
+            background-color: #eef2ff;
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+        }
+
+        .progress-bar-fill {
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .filter-btn.active {
+            background-color: #0f172a !important;
+            color: white !important;
+            border-color: #0f172a !important;
+        }
+
+        /* Prevent image/icon shrinking on mobile */
+        .icon-container {
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 glass-card border-b border-slate-200 w-full">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2 cursor-pointer" onclick="app.showPage('dashboard')">
+                    <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                        <i class="fas fa-check-to-slot text-xl"></i>
+                    </div>
+                    <div class="flex flex-col leading-tight">
+                        <span class="text-xl font-bold tracking-tight text-slate-900">Votely</span>
+                        <span class="text-[10px] text-slate-500 font-medium">By Yash Kumar</span>
+                    </div>
+                </div>
+                <div id="auth-section" class="flex gap-2 items-center">
+                    <!-- Auth UI injected here -->
+                    <button onclick="app.toggleSignInModal(true)" class="bg-indigo-600 text-white px-4 py-2 rounded-full text-xs font-semibold hover:bg-indigo-700 transition-colors shadow-sm">
+                        Sign In
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="app-container" class="w-full max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+        
+        <!-- Dashboard Page -->
+        <section id="dashboard-page" class="fade-in block">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Active Polls</h1>
+                    <p class="text-slate-500 mt-1 text-sm sm:text-base">Cast your vote for subjects and classmates.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button data-filter="all" onclick="app.filterPolls('all')" class="filter-btn active px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-200 shadow-sm">All</button>
+                    <button data-filter="bca" onclick="app.filterPolls('bca')" class="filter-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-200 shadow-sm">BCA Subjects</button>
+                    <button data-filter="campus" onclick="app.filterPolls('campus')" class="filter-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-200 shadow-sm">Campus Life</button>
+                    <button data-filter="tech" onclick="app.filterPolls('tech')" class="filter-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-200 shadow-sm">Tech</button>
+                </div>
+            </div>
+
+            <div id="polls-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <!-- Poll Cards dynamic injection -->
+            </div>
+        </section>
+
+        <!-- Voting Page -->
+        <section id="voting-page" class="hidden fade-in max-w-2xl mx-auto">
+            <button onclick="app.showPage('dashboard')" class="mb-6 flex items-center gap-2 text-indigo-600 font-medium hover:underline text-sm">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </button>
+            <div id="poll-detail-container" class="glass-card rounded-2xl p-5 sm:p-8 border border-slate-200">
+                <!-- Poll detailed view injection -->
+            </div>
+        </section>
+
+        <!-- Results Page -->
+        <section id="results-page" class="hidden fade-in max-w-2xl mx-auto">
+            <button onclick="app.showPage('dashboard')" class="mb-6 flex items-center gap-2 text-indigo-600 font-medium hover:underline text-sm">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </button>
+            <div id="results-container" class="glass-card rounded-2xl p-5 sm:p-8 border border-slate-200 text-center">
+                <!-- Results view injection -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-8 bg-slate-900 text-slate-400 w-full">
+        <div class="max-w-5xl mx-auto px-4 text-center">
+            <div class="flex justify-center items-center gap-2 mb-4">
+                <div class="bg-indigo-600/20 p-1.5 rounded text-indigo-400">
+                    <i class="fas fa-check-to-slot"></i>
+                </div>
+                <span class="text-white font-bold">Votely</span>
+            </div>
+            <p class="text-xs sm:text-sm">Secure online voting platform for educational institutions.</p>
+            <p class="text-[10px] mt-6 opacity-60">Created with ❤️ by <span class="text-white font-semibold">Yash Kumar</span></p>
+        </div>
+    </footer>
+
+    <!-- Sign In Modal -->
+    <div id="signin-overlay" class="fixed inset-0 bg-slate-900/60 hidden z-[110] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 max-w-md w-full fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-slate-900">Student Sign In</h3>
+                <button onclick="app.toggleSignInModal(false)" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Full Name</label>
+                    <input type="text" id="signin-name" placeholder="Enter your name" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Student ID / Roll No.</label>
+                    <input type="text" id="signin-id" placeholder="BCA/2026/000" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                </div>
+                <button onclick="app.handleSignIn()" class="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200">
+                    Access Portal
+                </button>
+            </div>
+            <p class="text-center text-[10px] text-slate-400 mt-6">
+                <i class="fas fa-info-circle mr-1"></i> Use your college credentials to sign in.
+            </p>
+        </div>
+    </div>
+
+    <!-- Modal Notification Overlay -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full text-center fade-in">
+            <div id="modal-icon" class="mb-4 text-4xl"></div>
+            <h3 id="modal-title" class="text-xl font-bold mb-2 text-slate-900"></h3>
+            <p id="modal-message" class="text-sm text-slate-600 mb-6"></p>
+            <button onclick="app.closeModal()" class="w-full bg-slate-900 text-white py-3 rounded-xl font-bold hover:bg-slate-800 transition-colors">
+                Understand
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            currentUser: null,
+            polls: [
+                {
+                    id: 'p-bca-1',
+                    category: 'bca',
+                    title: "Most Interesting BCA Subject?",
+                    description: "Which subject in the BCA curriculum do you find most engaging?",
+                    options: [
+                        { id: 'b1', text: 'DSA', votes: 85, icon: 'fas fa-project-diagram text-blue-500' },
+                        { id: 'b2', text: 'Web Tech', votes: 112, icon: 'fas fa-code text-orange-500' },
+                        { id: 'b3', text: 'DBMS', votes: 45, icon: 'fas fa-database text-indigo-500' },
+                        { id: 'b4', text: 'Python', votes: 94, icon: 'fab fa-python text-yellow-600' }
+                    ],
+                    totalVotes: 336,
+                    voted: false,
+                    endingIn: '3 days'
+                },
+                {
+                    id: 'p-campus-1',
+                    category: 'campus',
+                    title: "Classmate of the Month",
+                    description: "Who is the most helpful classmate this semester?",
+                    options: [
+                        { id: 'c1', text: 'Class Representative', votes: 42, icon: 'fas fa-user-tie text-slate-600' },
+                        { id: 'c2', text: 'Technical Expert', votes: 56, icon: 'fas fa-laptop-code text-indigo-500' },
+                        { id: 'c3', text: 'Most Helpful Peer', votes: 78, icon: 'fas fa-hand-holding-heart text-rose-500' }
+                    ],
+                    totalVotes: 176,
+                    voted: false,
+                    endingIn: '1 day'
+                },
+                {
+                    id: 'p1',
+                    category: 'tech',
+                    title: "Best Tech stack in 2026?",
+                    description: "Which stack are you currently learning or using?",
+                    options: [
+                        { id: 'o1', text: 'MERN Stack', votes: 142, icon: 'fab fa-react text-sky-500' },
+                        { id: 'o2', text: 'Next.js + Tailwind', votes: 128, icon: 'fas fa-wind text-teal-500' },
+                        { id: 'o3', text: 'Laravel + Vue', votes: 64, icon: 'fab fa-laravel text-red-500' }
+                    ],
+                    totalVotes: 334,
+                    voted: false,
+                    endingIn: '2 days'
+                }
+            ],
+            selectedOptionId: null,
+            currentViewedPollId: null
+        };
+
+        const app = {
+            init() {
+                this.updateAuthUI();
+                this.renderDashboard();
+                this.showPage('dashboard');
+            },
+
+            showPage(pageId) {
+                const pages = ['dashboard-page', 'voting-page', 'results-page'];
+                pages.forEach(p => {
+                    const el = document.getElementById(p);
+                    if (p === pageId + '-page') {
+                        el.style.display = 'block';
+                        el.classList.remove('hidden');
+                    } else {
+                        el.style.display = 'none';
+                        el.classList.add('hidden');
+                    }
+                });
+                window.scrollTo(0, 0);
+            },
+
+            toggleSignInModal(show) {
+                const modal = document.getElementById('signin-overlay');
+                modal.classList.toggle('hidden', !show);
+                if (show) {
+                    document.getElementById('signin-name').focus();
+                }
+            },
+
+            handleSignIn() {
+                const name = document.getElementById('signin-name').value.trim();
+                const id = document.getElementById('signin-id').value.trim();
+
+                if (!name || !id) {
+                    this.showModal('<i class="fas fa-exclamation-circle text-amber-500"></i>', 'Required Fields', 'Please enter both your name and Student ID to proceed.');
+                    return;
+                }
+
+                state.currentUser = { name, id };
+                this.toggleSignInModal(false);
+                this.updateAuthUI();
+                this.showModal('<i class="fas fa-circle-check text-emerald-500"></i>', 'Welcome Back!', `Successfully signed in as ${name}.`);
+                this.renderDashboard(); // Re-render to update vote buttons if necessary
+            },
+
+            handleSignOut() {
+                state.currentUser = null;
+                this.updateAuthUI();
+                this.showPage('dashboard');
+                this.renderDashboard();
+            },
+
+            updateAuthUI() {
+                const authSection = document.getElementById('auth-section');
+                if (state.currentUser) {
+                    authSection.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <div class="hidden sm:flex flex-col items-end leading-none">
+                                <span class="text-xs font-bold text-slate-900">${state.currentUser.name}</span>
+                                <span class="text-[9px] text-slate-500 uppercase tracking-tighter">${state.currentUser.id}</span>
+                            </div>
+                            <button onclick="app.handleSignOut()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-red-50 hover:text-red-500 transition-all border border-slate-200">
+                                <i class="fas fa-sign-out-alt text-xs"></i>
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    authSection.innerHTML = `
+                        <button onclick="app.toggleSignInModal(true)" class="bg-indigo-600 text-white px-4 py-2 rounded-full text-xs font-semibold hover:bg-indigo-700 transition-colors shadow-sm">
+                            Sign In
+                        </button>
+                    `;
+                }
+            },
+
+            renderDashboard(filter = 'all') {
+                const grid = document.getElementById('polls-grid');
+                grid.innerHTML = '';
+
+                const filtered = filter === 'all' 
+                    ? state.polls 
+                    : state.polls.filter(p => p.category === filter);
+
+                filtered.forEach(poll => {
+                    const card = document.createElement('div');
+                    card.className = 'glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 flex flex-col h-full';
+                    card.innerHTML = `
+                        <div class="flex-grow">
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
+                                    ${poll.category}
+                                </span>
+                                <span class="text-slate-400 text-[10px] flex items-center gap-1">
+                                    <i class="far fa-clock"></i> ${poll.endingIn}
+                                </span>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-900 mb-2 leading-tight">${poll.title}</h3>
+                            <p class="text-slate-500 text-xs sm:text-sm mb-6">${poll.description}</p>
+                        </div>
+                        <div class="flex items-center justify-between pt-4 border-t border-slate-50 mt-auto">
+                            <span class="text-slate-400 text-xs font-medium">${poll.totalVotes} votes</span>
+                            <button onclick="app.viewPoll('${poll.id}')" class="bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 transition-all active:scale-95">
+                                ${poll.voted ? 'Results' : 'Vote'}
+                            </button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            },
+
+            filterPolls(category) {
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.filter === category);
+                });
+                this.renderDashboard(category);
+            },
+
+            viewPoll(id) {
+                if (!state.currentUser) {
+                    this.showModal('<i class="fas fa-lock text-indigo-500"></i>', 'Authentication Required', 'You must be signed in with your Student ID to view or participate in polls.');
+                    this.toggleSignInModal(true);
+                    return;
+                }
+
+                const poll = state.polls.find(p => p.id === id);
+                state.currentViewedPollId = id;
+                state.selectedOptionId = null;
+
+                if (poll.voted) {
+                    this.showResults(id);
+                } else {
+                    this.renderVotingScreen(poll);
+                }
+            },
+
+            renderVotingScreen(poll) {
+                this.showPage('voting');
+                const container = document.getElementById('poll-detail-container');
+                
+                let optionsHtml = poll.options.map(opt => `
+                    <div id="opt-${opt.id}" onclick="app.selectOption('${opt.id}')" class="poll-option flex items-center p-3 sm:p-4 border-2 border-slate-100 rounded-xl mb-3">
+                        <div class="icon-container w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mr-4">
+                            <i class="${opt.icon} text-lg"></i>
+                        </div>
+                        <span class="flex-grow font-semibold text-slate-700 text-sm sm:text-base">${opt.text}</span>
+                        <div class="radio-circle w-5 h-5 border-2 border-slate-300 rounded-full flex items-center justify-center">
+                            <div class="check hidden w-2.5 h-2.5 bg-indigo-600 rounded-full"></div>
+                        </div>
+                    </div>
+                `).join('');
+
+                container.innerHTML = `
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">${poll.title}</h2>
+                    <p class="text-slate-500 text-xs sm:text-sm mb-8">${poll.description}</p>
+                    <div class="space-y-1">
+                        ${optionsHtml}
+                    </div>
+                    <button id="submit-vote-btn" onclick="app.submitVote()" disabled class="w-full mt-8 bg-slate-200 text-slate-500 py-3 sm:py-4 rounded-xl font-bold transition-all cursor-not-allowed text-sm sm:text-base">
+                        Confirm Vote
+                    </button>
+                    <p class="text-center text-[10px] text-slate-400 mt-4 italic">
+                        Logged in as ${state.currentUser.name}
+                    </p>
+                `;
+            },
+
+            selectOption(id) {
+                state.selectedOptionId = id;
+                document.querySelectorAll('.poll-option').forEach(el => {
+                    el.classList.remove('selected');
+                    el.querySelector('.check').classList.add('hidden');
+                });
+                
+                const selectedEl = document.getElementById(`opt-${id}`);
+                selectedEl.classList.add('selected');
+                selectedEl.querySelector('.check').classList.remove('hidden');
+
+                const btn = document.getElementById('submit-vote-btn');
+                btn.disabled = false;
+                btn.classList.remove('bg-slate-200', 'text-slate-500', 'cursor-not-allowed');
+                btn.classList.add('bg-indigo-600', 'text-white', 'hover:bg-indigo-700', 'shadow-lg');
+            },
+
+            submitVote() {
+                if (!state.selectedOptionId) return;
+                const poll = state.polls.find(p => p.id === state.currentViewedPollId);
+                const option = poll.options.find(o => o.id === state.selectedOptionId);
+
+                option.votes += 1;
+                poll.totalVotes += 1;
+                poll.voted = true;
+
+                this.showModal(
+                    '<i class="fas fa-circle-check text-emerald-500"></i>',
+                    'Vote Recorded!',
+                    'Your vote for ' + option.text + ' has been added.'
+                );
+
+                this.showResults(poll.id);
+            },
+
+            showResults(pollId) {
+                const poll = state.polls.find(p => p.id === pollId);
+                this.showPage('results');
+                const container = document.getElementById('results-container');
+
+                let resultsHtml = poll.options.sort((a,b) => b.votes - a.votes).map(opt => {
+                    const percentage = Math.round((opt.votes / poll.totalVotes) * 100) || 0;
+                    return `
+                        <div class="mb-5 text-left">
+                            <div class="flex justify-between mb-1.5">
+                                <span class="font-bold text-slate-700 text-xs sm:text-sm">
+                                    <i class="${opt.icon} mr-1.5"></i> ${opt.text}
+                                </span>
+                                <span class="font-bold text-indigo-600 text-xs sm:text-sm">${percentage}%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                                <div class="progress-bar-fill h-full bg-indigo-500 rounded-full" style="width: 0%" data-target="${percentage}%"></div>
+                            </div>
+                            <div class="text-right text-[10px] text-slate-400 mt-1">${opt.votes} votes</div>
+                        </div>
+                    `;
+                }).join('');
+
+                container.innerHTML = `
+                    <div class="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-bold mb-4">
+                        RESULTS LIVE
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-1 leading-tight">${poll.title}</h2>
+                    <p class="text-slate-500 text-xs mb-8">Total Participation: ${poll.totalVotes}</p>
+                    
+                    <div class="max-w-md mx-auto">
+                        ${resultsHtml}
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-medium uppercase tracking-widest">Powered by Votely • Yash Kumar</p>
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    document.querySelectorAll('.progress-bar-fill').forEach(bar => {
+                        bar.style.width = bar.getAttribute('data-target');
+                    });
+                }, 50);
+            },
+
+            showModal(icon, title, message) {
+                document.getElementById('modal-icon').innerHTML = icon;
+                document.getElementById('modal-title').textContent = title;
+                document.getElementById('modal-message').textContent = message;
+                document.getElementById('modal-overlay').classList.remove('hidden');
+            },
+
+            closeModal() {
+                document.getElementById('modal-overlay').classList.add('hidden');
+                this.renderDashboard();
+            }
+        };
+
+        // Standard robust initialization
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", () => app.init());
+        } else {
+            app.init();
+        }
+    </script>
+</body>
+</html>
